@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Treeniketju</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+
+  :root{
+    --bg:#1b1a18; --surface:#242320; --surface-2:#2e2c28;
+    --ink:#ede7da; --ink-dim:#a79e8f;
+    --accent:#7d9a63; --accent-2:#c06a3d;
+    --line:rgba(237,231,218,0.12); --danger:#b5502c;
+  }
+  html[data-theme="light"] body{
+    --bg:#f3efe4; --surface:#ffffff; --surface-2:#ece5d3;
+    --ink:#2a271f; --ink-dim:#8a8171;
+    --accent:#5f7a3f; --accent-2:#b25a2e;
+    --line:rgba(42,39,31,0.14); --danger:#b5502c;
+  }
+  html[data-theme="light"] .avatar{ color:#fdfdfa; }
+  html[data-theme="meri"] body{
+    --bg:#0e1c25; --surface:#15252f; --surface-2:#1c313d;
+    --ink:#e7f1f4; --ink-dim:#7e9ea9;
+    --accent:#3f9bb0; --accent-2:#e0913f;
+    --line:rgba(231,241,244,0.14); --danger:#d1613f;
+  }
+  html[data-theme="sunset"] body{
+    --bg:#241711; --surface:#2f1e16; --surface-2:#3a271b;
+    --ink:#f6eadd; --ink-dim:#c79a7d;
+    --accent:#d9793c; --accent-2:#a5455a;
+    --line:rgba(246,234,221,0.14); --danger:#c0392b;
+  }
+
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(ellipse at 20% -10%, rgba(125,154,99,0.08), transparent 45%),
+      radial-gradient(ellipse at 90% 10%, rgba(192,106,61,0.06), transparent 40%),
+      var(--bg);
+    color:var(--ink); font-family:'IBM Plex Sans', sans-serif; min-height:100vh;
+    transition:background .2s, color .2s;
+  }
+  .wrap{max-width:760px; margin:0 auto; padding:28px 16px 80px;}
+  button{font-family:inherit;}
+
+  #loginScreen{min-height:100vh; display:flex; align-items:center; justify-content:center; padding:20px;}
+  .login-box{max-width:420px; width:100%; text-align:center;}
+  .login-box .eyebrow{font-family:'IBM Plex Mono', monospace; font-size:11px; letter-spacing:.14em; color:var(--ink-dim); text-transform:uppercase; margin:0 0 6px;}
+  .login-box h1{font-family:'Oswald',sans-serif; font-weight:700; text-transform:uppercase; font-size:clamp(26px,6vw,36px); margin:0 0 26px;}
+  .profile-picks{display:flex; gap:14px; justify-content:center; flex-wrap:wrap;}
+  .profile-pick{background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:20px 18px; width:150px; cursor:pointer; transition:border-color .15s;}
+  .profile-pick:hover{border-color:var(--accent);}
+  .avatar{width:64px; height:64px; border-radius:50%; margin:0 auto 10px; object-fit:cover; display:flex; align-items:center; justify-content:center; font-family:'Oswald',sans-serif; font-weight:600; font-size:22px; color:#14170f; flex:none;}
+  .avatar.a{background:var(--accent);}
+  .avatar.b{background:var(--accent-2);}
+  .profile-pick .pname{font-family:'Oswald',sans-serif; font-weight:600; text-transform:uppercase; letter-spacing:.03em; font-size:14px;}
+  .profile-pick .pstate{font-size:11px; color:var(--ink-dim); margin-top:4px;}
+
+  .modal-overlay{position:fixed; inset:0; background:rgba(10,9,8,0.72); display:flex; align-items:center; justify-content:center; z-index:50; padding:20px;}
+  .modal-box{background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:24px; max-width:320px; width:100%; text-align:center;}
+  .modal-box h3{font-family:'Oswald',sans-serif; text-transform:uppercase; font-size:15px; margin:0 0 6px;}
+  .modal-box p{font-size:12.5px; color:var(--ink-dim); margin:0 0 16px;}
+  .pin-input{width:100%; text-align:center; letter-spacing:.5em; font-family:'IBM Plex Mono',monospace; font-size:22px; background:var(--surface-2); border:1px solid var(--line); border-radius:10px; color:var(--ink); padding:12px; outline:none; margin-bottom:10px;}
+  .modal-actions{display:flex; gap:8px; margin-top:6px;}
+  .modal-err{color:var(--danger); font-size:12px; min-height:16px; margin-bottom:4px;}
+
+  .chip-btn{background:var(--surface-2); border:1px solid var(--line); color:var(--ink); padding:8px 14px; border-radius:10px; font-size:13px; cursor:pointer;}
+  .chip-btn.active{border-color:var(--accent); background:rgba(125,154,99,0.16);}
+  .chip-btn.active.b{border-color:var(--accent-2); background:rgba(192,106,61,0.16);}
+  .btn-primary{background:var(--accent); color:#14170f; border:none; padding:11px 16px; border-radius:10px; font-family:'Oswald',sans-serif; font-weight:600; text-transform:uppercase; letter-spacing:.05em; font-size:13px; cursor:pointer; flex:1;}
+  .btn-ghost{background:none; color:var(--ink-dim); border:1px solid var(--line); padding:11px 16px; border-radius:10px; font-size:13px; cursor:pointer; flex:1;}
+
+  #appScreen{display:none;}
+  .top{display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:18px; flex-wrap:wrap;}
+  .brand p.eyebrow{font-family:'IBM Plex Mono', monospace; font-size:11px; letter-spacing:.14em; color:var(--ink-dim); text-transform:uppercase; margin:0 0 4px;}
+  .brand h1{font-family:'Oswald', sans-serif; font-weight:700; text-transform:uppercase; font-size:clamp(24px,5vw,34px); margin:0; line-height:1;}
+  .whoami{display:flex; align-items:center; gap:8px; flex-wrap:wrap;}
+  .whoami .avatar{width:34px; height:34px; font-size:13px; margin:0;}
+  .whoami .wname{font-family:'IBM Plex Mono',monospace; font-size:12.5px;}
+  .switch-btn{background:none; border:1px solid var(--line); color:var(--ink-dim); border-radius:8px; padding:6px 10px; font-size:11px; cursor:pointer;}
+
+  .tabs{display:flex; gap:6px; margin-bottom:18px; border-bottom:1px solid var(--line);}
+  .tab-btn{background:none; border:none; color:var(--ink-dim); padding:9px 4px; font-family:'Oswald',sans-serif; text-transform:uppercase; font-size:13px; letter-spacing:.05em; cursor:pointer; position:relative; margin-right:18px;}
+  .tab-btn.active{color:var(--ink);}
+  .tab-btn.active::after{content:''; position:absolute; left:0; right:0; bottom:-1px; height:2px; background:var(--accent);}
+  .view{display:none;}
+  .view.active{display:block;}
+
+  .hero{background:var(--surface); border:1px solid var(--line); border-radius:18px; padding:26px 22px; margin-bottom:18px; overflow:hidden;}
+  .hero-top{display:flex; justify-content:space-between; align-items:baseline; flex-wrap:wrap; gap:10px; margin-bottom:18px;}
+  .streak-number{font-family:'IBM Plex Mono', monospace; font-weight:600; font-size:52px; line-height:1;}
+  .streak-label{font-size:12px; color:var(--ink-dim); text-transform:uppercase; letter-spacing:.1em; margin-top:4px;}
+  .hero-sub{font-size:13px; color:var(--ink-dim); text-align:right; max-width:230px;}
+  .chain-scroll{overflow-x:auto; padding-bottom:6px; margin:0 -4px;}
+  .chain{display:flex; align-items:flex-end; gap:0; min-width:min-content; padding:0 4px;}
+  .chain-day{display:flex; flex-direction:column; align-items:center; gap:6px; width:30px; flex:none; position:relative;}
+  .chain-link{position:absolute; top:11px; left:-15px; width:30px; height:3px; border-radius:2px; background:var(--line);}
+  .chain-link.on{background:var(--accent);}
+  .chain-dot{width:22px; height:22px; border-radius:50%; background:var(--surface-2); border:1px solid var(--line); position:relative; z-index:1;}
+  .chain-dot.solo-a{background:var(--accent); border-color:var(--accent);}
+  .chain-dot.solo-b{background:var(--accent-2); border-color:var(--accent-2);}
+  .chain-dot.both{background:conic-gradient(var(--accent) 0 50%, var(--accent-2) 50% 100%); border-color:transparent;}
+  .chain-daylabel{font-family:'IBM Plex Mono', monospace; font-size:10px; color:var(--ink-dim);}
+  .chain-day.today .chain-dot{box-shadow:0 0 0 2px var(--bg), 0 0 0 3px var(--ink-dim);}
+
+  .card{background:var(--surface); border:1px solid var(--line); border-radius:18px; padding:20px 22px; margin-bottom:18px;}
+  .card h2{font-family:'Oswald', sans-serif; text-transform:uppercase; font-size:15px; letter-spacing:.08em; margin:0 0 14px; color:var(--ink-dim); font-weight:600;}
+  .row{display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;}
+  label.field-label{display:block; font-size:11px; text-transform:uppercase; letter-spacing:.08em; color:var(--ink-dim); margin-bottom:6px;}
+  input[type=text], input[type=number], input[type=date], textarea{
+    width:100%; background:var(--surface-2); border:1px solid var(--line); border-radius:10px;
+    color:var(--ink); padding:10px 12px; font-family:inherit; font-size:14px; outline:none;
+  }
+  textarea{resize:vertical; min-height:44px;}
+  .two-col{display:grid; grid-template-columns:1fr 1fr; gap:12px;}
+  .submit-btn{margin-top:6px; width:100%; background:var(--accent); color:#14170f; border:none; padding:13px; border-radius:10px; font-family:'Oswald',sans-serif; font-weight:600; text-transform:uppercase; letter-spacing:.06em; font-size:14px; cursor:pointer;}
+
+  .photo-picker{display:flex; align-items:center; gap:12px; margin-bottom:12px;}
+  .photo-picker label.upload-btn{background:var(--surface-2); border:1px dashed var(--line); border-radius:10px; padding:10px 14px; font-size:12.5px; color:var(--ink-dim); cursor:pointer;}
+  .photo-preview{width:52px; height:52px; border-radius:10px; object-fit:cover; display:none; border:1px solid var(--line);}
+  .photo-clear{display:none; background:none; border:none; color:var(--ink-dim); font-size:12px; cursor:pointer; text-decoration:underline;}
+
+  .stats-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:10px;}
+  .stat{background:var(--surface-2); border-radius:12px; padding:14px; border:1px solid var(--line);}
+  .stat .num{font-family:'IBM Plex Mono',monospace; font-size:22px; font-weight:600;}
+  .stat .lbl{font-size:11px; color:var(--ink-dim); text-transform:uppercase; letter-spacing:.06em; margin-top:2px;}
+  .badges{display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px;}
+  .badge{border-radius:12px; padding:12px; border:1px solid var(--line); background:var(--surface-2); opacity:0.4;}
+  .badge.unlocked{opacity:1; border-color:var(--accent);}
+  .badge .b-title{font-family:'Oswald',sans-serif; font-size:13px; text-transform:uppercase; letter-spacing:.04em; font-weight:600;}
+  .badge .b-desc{font-size:11.5px; color:var(--ink-dim); margin-top:4px;}
+
+  .entry{border-left:3px solid var(--accent); background:var(--surface-2); border-radius:0 10px 10px 0; padding:12px 14px; margin-bottom:8px; position:relative;}
+  .entry.b{border-left-color:var(--accent-2);}
+  .entry.editing{outline:2px solid var(--accent); outline-offset:2px;}
+  .entry-top{display:flex; justify-content:space-between; align-items:baseline; gap:8px; flex-wrap:wrap; padding-right:44px;}
+  .entry-who{font-family:'IBM Plex Mono', monospace; font-size:12px; color:var(--ink-dim);}
+  .entry-date{font-family:'IBM Plex Mono', monospace; font-size:12px; color:var(--ink-dim);}
+  .entry-type{font-family:'Oswald', sans-serif; font-weight:600; font-size:15px; text-transform:uppercase; margin-top:2px;}
+  .entry-meta{font-size:12.5px; color:var(--ink-dim); margin-top:2px;}
+  .entry-notes{font-size:13px; margin-top:6px; color:var(--ink);}
+  .entry-photo{margin-top:8px; max-width:160px; max-height:160px; border-radius:8px; cursor:zoom-in; display:block; border:1px solid var(--line);}
+  .entry-actions{position:absolute; top:10px; right:10px; display:flex; gap:10px;}
+  .del, .edit{background:none; border:none; color:var(--ink-dim); cursor:pointer; font-size:13px; line-height:1; padding:2px 4px;}
+  .del:hover{color:var(--danger);}
+  .edit:hover{color:var(--accent);}
+  .empty{color:var(--ink-dim); font-size:13px; text-align:center; padding:20px 0;}
+
+  .profile-grid{display:grid; grid-template-columns:1fr 1fr; gap:14px;}
+  .profile-card{background:var(--surface); border:1px solid var(--line); border-radius:18px; padding:20px; text-align:center;}
+  .profile-card .avatar{width:76px; height:76px; font-size:26px;}
+  .profile-card .up-avatar{display:block; margin:8px auto 0; font-size:11px; color:var(--ink-dim); cursor:pointer; text-decoration:underline; background:none; border:none;}
+  .profile-card .pname-input{text-align:center; font-family:'Oswald',sans-serif; font-weight:600; text-transform:uppercase; font-size:17px; background:none; border:none; color:var(--ink); margin-top:10px; width:100%; outline:none;}
+  .profile-card .pname-static{font-family:'Oswald',sans-serif; font-weight:600; text-transform:uppercase; font-size:17px; margin-top:10px;}
+  .profile-card textarea.bio{margin-top:10px; text-align:center; font-size:12.5px;}
+  .profile-card .bio-static{font-size:12.5px; color:var(--ink-dim); margin-top:10px; min-height:18px;}
+  .profile-card .note-label{font-size:10px; text-transform:uppercase; letter-spacing:.08em; color:var(--ink-dim); margin-top:14px; text-align:left;}
+  .profile-card textarea.note{margin-top:6px; text-align:left; font-size:12.5px; min-height:70px;}
+  .profile-stats{display:flex; justify-content:center; gap:16px; margin-top:14px;}
+  .profile-stats div{text-align:center;}
+  .profile-stats .num{font-family:'IBM Plex Mono',monospace; font-weight:600; font-size:18px;}
+  .profile-stats .lbl{font-size:10px; color:var(--ink-dim); text-transform:uppercase;}
+  .you-badge{display:inline-block; font-size:10px; letter-spacing:.06em; text-transform:uppercase; color:var(--accent); border:1px solid var(--accent); border-radius:6px; padding:2px 6px; margin-top:8px;}
+
+  .theme-row{display:flex; gap:8px; flex-wrap:wrap; justify-content:center;}
+  .theme-swatch{width:40px; height:40px; border-radius:50%; border:2px solid var(--line); cursor:pointer; position:relative; flex:none;}
+  .theme-swatch.active{border-color:var(--ink);}
+  .theme-swatch.active::after{content:'✓'; position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:14px; color:#fff; text-shadow:0 0 3px rgba(0,0,0,0.6);}
+
+  #lightbox{position:fixed; inset:0; background:rgba(10,9,8,0.9); display:none; align-items:center; justify-content:center; z-index:60; padding:24px;}
+  #lightbox img{max-width:100%; max-height:100%; border-radius:8px;}
+  footer.note{font-size:11.5px; color:var(--ink-dim); text-align:center; margin-top:20px;}
+
+  #toast{position:fixed; left:50%; bottom:22px; transform:translateX(-50%); background:var(--danger); color:#fff; padding:10px 18px; border-radius:10px; font-size:13px; z-index:80; display:none; max-width:90%; text-align:center;}
+  #connStatus{position:fixed; top:10px; right:10px; font-size:11px; padding:4px 10px; border-radius:8px; z-index:70; font-family:'IBM Plex Mono',monospace; display:none;}
+  #connStatus.offline{display:block; background:var(--danger); color:#fff;}
+
+  @media (max-width:480px){
+    .two-col{grid-template-columns:1fr;}
+    .hero-sub{text-align:left; max-width:none;}
+    .profile-grid{grid-template-columns:1fr;}
+  }
+</style>
+</head>
+<body>
+
+<div id="connStatus">Ei yhteyttä palvelimeen</div>
+<div id="toast"></div>
+
+<div id="loginScreen">
+  <div class="login-box">
+    <p class="eyebrow">Kaksin ketjussa</p>
+    <h1>Kuka treenaa?</h1>
+    <div class="profile-picks" id="profilePicks"></div>
+  </div>
+</div>
+
+<div id="pinModal" class="modal-overlay" style="display:none;">
+  <div class="modal-box">
+    <h3 id="pinTitle">Aseta PIN-koodi</h3>
+    <p id="pinDesc">Neljä numeroa riittää — näin vain sinä kirjaudut omalla profiilillasi.</p>
+    <input type="text" id="pinInput" class="pin-input" maxlength="4" inputmode="numeric" placeholder="••••">
+    <div class="modal-err" id="pinErr"></div>
+    <div class="modal-actions">
+      <button class="btn-ghost" id="pinCancel">Peruuta</button>
+      <button class="btn-primary" id="pinConfirm">Jatka</button>
+    </div>
+  </div>
+</div>
+
+<div id="settingsModal" class="modal-overlay" style="display:none;">
+  <div class="modal-box" style="max-width:360px; text-align:left;">
+    <h3 style="text-align:center;">Asetukset</h3>
+    <label class="field-label" style="text-align:center; display:block;">Teema</label>
+    <div class="theme-row" id="themeRow" style="margin-bottom:20px;"></div>
+    <label class="field-label">Vaihda oma PIN-koodi</label>
+    <input type="text" id="curPinInput" class="pin-input" maxlength="4" inputmode="numeric" placeholder="Nykyinen PIN" style="font-size:16px; letter-spacing:.35em;">
+    <input type="text" id="newPinInput" class="pin-input" maxlength="4" inputmode="numeric" placeholder="Uusi PIN" style="font-size:16px; letter-spacing:.35em;">
+    <input type="text" id="newPinInput2" class="pin-input" maxlength="4" inputmode="numeric" placeholder="Uusi PIN uudelleen" style="font-size:16px; letter-spacing:.35em;">
+    <div class="modal-err" id="pinChangeErr"></div>
+    <div class="modal-err" id="pinChangeOk" style="color:var(--accent);"></div>
+    <button class="btn-primary" id="pinChangeBtn" style="width:100%; margin-bottom:6px;">Vaihda PIN</button>
+    <div class="modal-actions" style="margin-top:14px;">
+      <button class="btn-ghost" id="settingsClose">Sulje</button>
+    </div>
+  </div>
+</div>
+
+<div id="lightbox"><img id="lightboxImg" src=""></div>
+
+<div id="appScreen">
+<div class="wrap">
+
+  <div class="top">
+    <div class="brand">
+      <p class="eyebrow">Kaksin ketjussa</p>
+      <h1>Treeniketju</h1>
+    </div>
+    <div class="whoami">
+      <div class="avatar" id="whoamiAvatar"></div>
+      <span class="wname" id="whoamiName"></span>
+      <button class="switch-btn" id="refreshBtn" title="Hae uusimmat merkinnät palvelimelta">⟳ Päivitä</button>
+      <button class="switch-btn" id="settingsBtn">⚙ Asetukset</button>
+      <button class="switch-btn" id="switchUserBtn">Vaihda käyttäjä</button>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab-btn active" data-view="dashboard">Treenit</button>
+    <button class="tab-btn" data-view="profile">Profiilit</button>
+  </div>
+
+  <div class="view active" id="view-dashboard">
+    <div class="hero">
+      <div class="hero-top">
+        <div>
+          <div class="streak-number" id="streakNum">0</div>
+          <div class="streak-label">päivän putki menossa</div>
+        </div>
+        <div class="hero-sub" id="heroSub"></div>
+      </div>
+      <div class="chain-scroll"><div class="chain" id="chain"></div></div>
+    </div>
+
+    <div class="card">
+      <h2 id="formTitle">Kirjaa treeni</h2>
+      <div class="row" id="personRow"></div>
+      <div class="row" id="typeChips"></div>
+      <input type="text" id="typeInput" placeholder="Laji, esim. Jalkapäivä, Juoksu 8km, Liikkuvuus..." style="margin-bottom:12px;">
+      <div class="two-col" style="margin-bottom:12px;">
+        <div>
+          <label class="field-label">Päivämäärä</label>
+          <input type="date" id="dateInput">
+        </div>
+        <div>
+          <label class="field-label">Kesto (min)</label>
+          <input type="number" id="durationInput" placeholder="45" min="1">
+        </div>
+      </div>
+      <label class="field-label">Teho</label>
+      <div class="row" id="intensityRow"></div>
+      <label class="field-label">Kuva (valinnainen)</label>
+      <div class="photo-picker">
+        <label class="upload-btn" for="photoInput">📷 Lisää kuva</label>
+        <input type="file" id="photoInput" accept="image/*" capture="environment" style="display:none;">
+        <img id="photoPreview" class="photo-preview">
+        <button type="button" class="photo-clear" id="photoClear">Poista kuva</button>
+      </div>
+      <label class="field-label">Muistiinpano (valinnainen)</label>
+      <textarea id="notesInput" placeholder="Miltä tuntui, mitä painoja, uusi ennätys..."></textarea>
+      <button class="submit-btn" id="submitBtn">Kirjaa treeni</button>
+      <button class="btn-ghost" id="cancelEditBtn" style="width:100%; margin-top:8px; display:none;">Peruuta muokkaus</button>
+    </div>
+
+    <div class="card">
+      <h2>Yhteenveto</h2>
+      <div class="stats-grid" id="statsGrid"></div>
+    </div>
+
+    <div class="card">
+      <h2>Saavutukset</h2>
+      <div class="badges" id="badges"></div>
+    </div>
+
+    <div class="card">
+      <h2>Treenipäiväkirja</h2>
+      <div id="history"></div>
+    </div>
+  </div>
+
+  <div class="view" id="view-profile">
+    <div class="profile-grid" id="profileGrid"></div>
+  </div>
+
+  <footer class="note">Treenit ja profiilit tallentuvat palvelimen tietokantaan — kaikki laitteet, joilla on osoite tähän palvelimeen, näkevät samat tiedot. PIN-koodit tallennetaan hashattuna, eivät selväkielisenä.</footer>
+</div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
